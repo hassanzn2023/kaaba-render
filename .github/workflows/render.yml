@@ -1,5 +1,8 @@
 name: render
 on:
+  push:
+    branches: [main]
+    paths: [jobs.txt]
   workflow_dispatch:
     inputs:
       jobs:
@@ -20,20 +23,24 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: pip install -q modal==1.7.0
+      - name: create the release that receives the frames
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "r${{ github.run_number }}" --title "r${{ github.run_number }}" --notes "render output" || true
       - name: render on Modal
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
-          RENDER_GPU: ${{ inputs.gpu }}
-        run: modal run render_modal.py --jobs "${{ inputs.jobs }}" 2>&1 | tee render.log
-      - name: publish tars as release assets
+          RENDER_GPU: ${{ inputs.gpu || 'L4' }}
+          RENDER_JOBS: ${{ inputs.jobs }}
+          RELEASE_TAG: r${{ github.run_number }}
+          GH_TOKEN: ${{ github.token }}
+        run: modal run render_modal.py --jobs "$RENDER_JOBS" 2>&1 | tee render.log
+      - name: publish the log, the index and any tar not yet uploaded
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           TAG="r${{ github.run_number }}"
           ls -la out || true
-          gh release create "$TAG" --title "$TAG" --notes "render output" || true
-          gh release upload "$TAG" render.log --clobber || true
           for f in out/*.tar; do [ -f "$f" ] && gh release upload "$TAG" "$f" --clobber; done
-          ls out > index.txt 2>/dev/null || true
-          gh release upload "$TAG" index.txt --clobber || true
+          touch index.txt
+          gh release upload "$TAG" render.log index.txt --clobber || true

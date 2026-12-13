@@ -10,14 +10,19 @@ image = (modal.Image.debian_slim(python_version="3.11")
          .add_local_file("bundle.tgz", "/root/bundle.tgz", copy=True)
          .run_commands("cd / && tar xzf /root/bundle.tgz && mkdir -p /home/user/blender_pro/bl_user"))
 
-GPU = os.environ.get("RENDER_GPU", "L4")
+GPU = os.environ.get("RENDER_GPU") or "L4"
 
 @app.function(image=image, gpu=GPU, timeout=4 * 3600, max_containers=int(os.environ.get("RENDER_MAX", "8")), retries=1)
 def render(job: str):
     s, a, b = (job.split(":") + ["1", "9999"])[:3]
     out = f"/tmp/out_{s}_{a}"; os.makedirs(out, exist_ok=True); t = time.time()
+    import sys; sys.path.insert(0, "/home/user/kaaba_long")
+    try: import m3_time; reuse = s in m3_time.REUSE
+    except Exception: reuse = False
+    # a shot taken from an earlier episode is rendered by ep_reuse.py (source, lens and length come from the film clock)
+    script = f"ep_reuse.py -- {out} --as {s}" if reuse else f"ep_long.py -- {out} --shot {s}"
     cmd = (f"BLENDER_USER_RESOURCES=/home/user/blender_pro/bl_user /opt/b53/blender-5.3.0-linux-x64/blender -b -noaudio --python-exit-code 1 "
-           f"-P /home/user/kaaba_long/ep_long.py -- {out} --shot {s} --frames {a} {b} --final --res 1920 1080")
+           f"-P /home/user/kaaba_long/{script} --frames {a} {b} --final --res 1920 1080")
     r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     files = sorted(glob.glob(f"{out}/{s}_*"))
     n = len([p for p in files if p.endswith(".png")])
@@ -33,8 +38,15 @@ def render(job: str):
 def main(jobs: str = ""):
     jobs = jobs.split() or open("jobs.txt").read().split()
     os.makedirs("out", exist_ok=True); print("JOBS", len(jobs), flush=True)
+    tag = os.environ.get("RELEASE_TAG", "")                # set by the workflow: each tar is uploaded as soon as it arrives, then removed (the runner disk is small)
     for res in render.map(jobs, return_exceptions=True, order_outputs=False):
         if isinstance(res, BaseException): print("JOB_FAILED", repr(res)[:300], flush=True); continue
         job, data, log = res
         print(log, flush=True)
-        open(f"out/{job.replace(':', '_')}.tar", "wb").write(data)
+        name = f"{job.replace(':', '_')}.tar"; open(f"out/{name}", "wb").write(data)
+        open("index.txt", "a").write(name + "\n")
+        if tag:
+            for k in range(3):
+                u = subprocess.run(["gh", "release", "upload", tag, f"out/{name}", "--clobber"], capture_output=True, text=True)
+                if u.returncode == 0: os.remove(f"out/{name}"); break
+                print("UPLOAD_RETRY", name, u.stderr[-200:], flush=True); time.sleep(5)
