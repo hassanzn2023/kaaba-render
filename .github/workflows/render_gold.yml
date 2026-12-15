@@ -1,0 +1,52 @@
+name: render-gold
+on:
+  push:
+    branches: [main]
+    paths: [gold_jobs.txt]
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "space-separated SHOT:a:b jobs (empty = gold_jobs.txt)"
+        required: false
+        default: ""
+      gpu:
+        description: "Modal GPU type"
+        default: "L4"
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -q modal==1.7.0
+      - name: fetch the scene bundle from its draft release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          ID=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.name=="gold-bundle") | .assets[] | select(.name=="gold_bundle.tgz") | .id' | head -1)
+          gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$ID" > gold_bundle.tgz
+          ls -la gold_bundle.tgz
+      - name: create the draft release that receives the frames
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "g${{ github.run_number }}" --draft --title "g${{ github.run_number }}" --notes "gold render output" || true
+      - name: render on Modal
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          RENDER_GPU: ${{ inputs.gpu || 'L4' }}
+          RENDER_JOBS: ${{ inputs.jobs }}
+          RELEASE_TAG: g${{ github.run_number }}
+          GH_TOKEN: ${{ github.token }}
+        run: modal run render_gold.py --jobs "$RENDER_JOBS" 2>&1 | tee render.log
+      - name: publish the log, the index and any tar not yet uploaded
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="g${{ github.run_number }}"
+          ls -la out || true
+          for f in out/*.tar; do [ -f "$f" ] && gh release upload "$TAG" "$f" --clobber; done
+          touch index.txt
+          gh release upload "$TAG" render.log index.txt --clobber || true
