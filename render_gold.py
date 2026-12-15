@@ -42,7 +42,7 @@ def render(job: str):
 def main(jobs: str = ""):
     jobs = jobs.split() or open("gold_jobs.txt").read().split()
     os.makedirs("out", exist_ok=True); print("JOBS", len(jobs), flush=True)
-    tag = os.environ.get("RELEASE_TAG", "")                # each tar is uploaded to the run's draft release as soon as it arrives, then removed
+    tag = os.environ.get("RELEASE_TAG", "")                # each tar is uploaded to the run's release as soon as it arrives, then removed
     for res in render.map(jobs, return_exceptions=True, order_outputs=False):
         if isinstance(res, BaseException): print("JOB_FAILED", repr(res)[:300], flush=True); continue
         job, data, log = res

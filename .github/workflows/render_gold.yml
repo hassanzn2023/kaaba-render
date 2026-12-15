@@ -23,15 +23,15 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: pip install -q modal==1.7.0
-      - name: fetch the scene bundle from its draft release
-        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: fetch the scene bundle from its branch
         run: |
-          ID=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.name=="gold-bundle") | .assets[] | select(.name=="gold_bundle.tgz") | .id' | head -1)
-          gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$ID" > gold_bundle.tgz
-          ls -la gold_bundle.tgz
-      - name: create the draft release that receives the frames
+          git fetch --depth 1 origin gold-bundle
+          git --work-tree=. checkout FETCH_HEAD -- gb
+          cat gb/gold_bundle.tgz.part* > gold_bundle.tgz && rm -f gb/gold_bundle.tgz.part*
+          sha256sum -c gb/SHA256
+      - name: create the release that receives the frames
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "g${{ github.run_number }}" --draft --title "g${{ github.run_number }}" --notes "gold render output" || true
+        run: gh release create "g${{ github.run_number }}" --title "g${{ github.run_number }}" --notes "gold render output" || true
       - name: render on Modal
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
