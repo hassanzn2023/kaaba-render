@@ -1,0 +1,52 @@
+name: render-oil
+on:
+  push:
+    branches: [main]
+    paths: [oil_jobs.txt]
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "space-separated SHOT:a:b jobs (empty = oil_jobs.txt)"
+        required: false
+        default: ""
+      gpu:
+        description: "Modal GPU type"
+        default: "L4"
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -q modal==1.7.0
+      - name: fetch the scene bundle from its branch
+        run: |
+          git fetch --depth 1 origin oil-bundle
+          git --work-tree=. checkout FETCH_HEAD -- ob
+          cat ob/oil_bundle.tgz > oil_bundle.tgz
+          sha256sum -c ob/SHA256
+      - name: create the release that receives the frames
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "o${{ github.run_number }}" --title "o${{ github.run_number }}" --notes "oil render output" || true
+      - name: render on Modal
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          RENDER_GPU: ${{ inputs.gpu || 'L4' }}
+          RENDER_JOBS: ${{ inputs.jobs }}
+          RELEASE_TAG: o${{ github.run_number }}
+          GH_TOKEN: ${{ github.token }}
+        run: modal run render_oil.py --jobs "$RENDER_JOBS" 2>&1 | tee render.log
+      - name: publish the log, the index and any tar not yet uploaded
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="o${{ github.run_number }}"
+          ls -la out || true
+          for f in out/*.tar; do [ -f "$f" ] && gh release upload "$TAG" "$f" --clobber; done
+          touch index.txt
+          gh release upload "$TAG" render.log index.txt --clobber || true
