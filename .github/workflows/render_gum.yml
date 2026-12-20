@@ -31,21 +31,21 @@ jobs:
           sha256sum -c gb/SHA256
       - name: create the release that receives the frames
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "g${{ github.run_number }}" --title "g${{ github.run_number }}" --notes "gum render output" || true
+        run: gh release create "gm${{ github.run_number }}" --title "gm${{ github.run_number }}" --notes "gum render output" || true
       - name: render on Modal
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
           RENDER_GPU: ${{ inputs.gpu || 'L4' }}
           RENDER_JOBS: ${{ inputs.jobs }}
-          RELEASE_TAG: g${{ github.run_number }}
+          RELEASE_TAG: gm${{ github.run_number }}
           GH_TOKEN: ${{ github.token }}
         run: modal run render_gum.py --jobs "$RENDER_JOBS" 2>&1 | tee render.log
       - name: publish the log, the index and any tar not yet uploaded
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          TAG="g${{ github.run_number }}"
+          TAG="gm${{ github.run_number }}"
           ls -la out || true
           for f in out/*.tar; do [ -f "$f" ] && gh release upload "$TAG" "$f" --clobber; done
           touch index.txt
