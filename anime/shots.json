@@ -2,27 +2,27 @@
  "note": "cam/tgt: '<A|B>_<head|chest|hips>:dx,dy,dz' or 'mid:dx,dy,dz' = bone position at the shot's first frame + offset; sun = direction TOWARD the sun",
  "shots": {
   "S1A": {
-   "cam": "A_head:2.05,-3.05,0.12",
-   "tgt": "A_head:0.1,0,-0.32",
-   "lens": 42,
+   "cam": "A_head:2.3,-3.4,0.05",
+   "tgt": "A_head:0.1,0,-0.18",
+   "lens": 40,
    "sun": "-0.60,0.73,0.33"
   },
   "S1B": {
-   "cam": "B_head:-2.05,-3.05,0.12",
-   "tgt": "B_head:-0.1,0,-0.32",
-   "lens": 42,
+   "cam": "B_head:-2.3,-3.4,0.05",
+   "tgt": "B_head:-0.1,0,-0.18",
+   "lens": 40,
    "sun": "0.60,0.73,0.33"
   },
   "S2": {
-   "cam": "A_hips:-2.7,-3.3,1.35",
-   "tgt": "B_chest:0,0,-0.2",
-   "lens": 30,
+   "cam": "A_hips:-2.0,-1.9,1.55",
+   "tgt": "B_chest:0,0,-0.25",
+   "lens": 28,
    "sun": "0.70,0.62,0.33"
   },
   "S5": {
    "cam": "mid:0,-10.5,-2.0",
    "tgt": "mid:0,0,0.35",
-   "lens": 22,
+   "lens": 26,
    "sun": "0.20,0.90,0.38"
   },
   "S6": {
