@@ -29,7 +29,7 @@ def spot(spec):
     else:
         c, b = key.split('_'); r = bpy.data.objects[c + '_rig']; p = (r.matrix_world @ r.pose.bones[BONES[b]].matrix).translation
     return list(p + off)
-sc.frame_set(F0)
+sc.frame_set(int(os.environ.get('CINE_ANCHOR', F0)))      # one anchor per SHOT: jobs of the same shot must share the camera
 CAM, TGT = spot(CAM_S), spot(TGT_S)
 print('CAMERA', [round(x, 2) for x in CAM], [round(x, 2) for x in TGT], LENS)
 cam = free_cam(CAM, TGT, LENS); sc.camera = cam

@@ -18,7 +18,7 @@ def render(job: str):
     fr = rng if rng.startswith("list:") else rng.replace(":", "-")
     S = json.load(open(f"{A}/s/shots.json"))["shots"][shot]
     out = f"/tmp/{shot}_{fr.replace(':', '_').replace(',', '_')}"; t = time.time()
-    cmd = (f"CINE_GPU=1 SHADOW_R=95 /opt/b53/blender-5.3.0-linux-x64/blender -b {A}/fight20_v8.blend -noaudio -P {A}/s/m1_cine_seq.py -- "
+    cmd = (f"CINE_ANCHOR={S['anchor']} CINE_GPU=1 SHADOW_R=95 /opt/b53/blender-5.3.0-linux-x64/blender -b {A}/fight20_v8.blend -noaudio -P {A}/s/m1_cine_seq.py -- "
            f"{A}/A_m1.blend {A}/B_m1.blend {out} {fr} {S['cam']} {S['tgt']} {S['lens']} {S['sun']} 1080x1920 {A}/s/faces_all.json")
     r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     lines = (r.stdout + r.stderr).splitlines()
