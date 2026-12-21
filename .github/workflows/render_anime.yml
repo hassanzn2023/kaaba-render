@@ -1,0 +1,39 @@
+name: render-anime
+on:
+  push:
+    branches: [anime-bundle]
+    paths: [anime_jobs.txt]
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -q modal==1.7.0
+      - name: join the scene bundle
+        run: |
+          cat ab/anime_bundle.tgz.part* > anime_bundle.tgz && rm -f ab/anime_bundle.tgz.part*
+          sha256sum -c ab/SHA256
+      - name: create the release that receives the passes
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "an${{ github.run_number }}" --target anime-bundle --title "an${{ github.run_number }}" --notes "anime render output" || true
+      - name: render on Modal
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          RENDER_GPU: L4
+          RELEASE_TAG: an${{ github.run_number }}
+          GH_TOKEN: ${{ github.token }}
+        run: modal run render_anime.py 2>&1 | tee render.log
+      - name: publish the log, the index and any tar not yet uploaded
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="an${{ github.run_number }}"
+          for f in out/*.tar; do [ -f "$f" ] && gh release upload "$TAG" "$f" --clobber; done
+          touch index.txt
+          gh release upload "$TAG" render.log index.txt --clobber || true
