@@ -255,7 +255,9 @@ def build_roof(seed=9, lamps=True, lantern=(1.0, 24.6)):
 CAST = {}
 def load_char(name, path, loc=(0, 0), rot=0.0, scale=1.0, crowd=False):
     """append a built fighter; returns its record. rot in degrees: 0 faces -Y (toward a camera looking along +Y)."""
-    mats0 = set(bpy.data.materials)
+    mats0 = set(bpy.data.materials); lite = os.path.join(os.path.dirname(path), 'lite', os.path.basename(path))
+    baked = crowd and os.path.exists(lite)          # crowd members come pre-decimated (dim_lite.py): no modifier to run on every pass
+    if baked: path = lite
     with bpy.data.libraries.load(path, link=False) as (src, dst):
         dst.objects = [n for n in src.objects if not n.startswith(('Cam_', 'WGT-', 'metarig', 'GroundShadow'))]
     rig = None; objs = []
@@ -264,9 +266,9 @@ def load_char(name, path, loc=(0, 0), rot=0.0, scale=1.0, crowd=False):
         sc.collection.objects.link(o); o.name = f'{name}_{o.name}'
         if o.type == 'ARMATURE': rig = o
         elif o.type == 'MESH':
-            objs.append(o)
+            objs.append(o); o.hide_viewport = True          # posing updates the scene many times: keep the heavy meshes out of those (renders still see them)
             if 'Proxy' in o.name: o.hide_render = True
-            elif crowd and len(o.data.vertices) > 9000:
+            elif crowd and not baked and len(o.data.vertices) > 9000:
                 d = o.modifiers.new('Lite', 'DECIMATE'); d.ratio = 0.22
                 while o.modifiers.find('Lite') > 0: o.modifiers.move(o.modifiers.find('Lite'), 0)
     light_nodes = []

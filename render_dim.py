@@ -8,11 +8,11 @@ image = (modal.Image.debian_slim(python_version="3.11")
          .run_commands("mkdir -p /opt/b53 && cd /opt/b53 && wget -q https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz"
                        " && tar xf blender-5.3.0-linux-x64.tar.xz && rm blender-5.3.0-linux-x64.tar.xz")
          .add_local_file("dim_cast.tgz", "/root/dim_cast.tgz", copy=True)
-         .run_commands("cd / && tar xzf /root/dim_cast.tgz && rm /root/dim_cast.tgz")
+         .run_commands("cd / && tar xf /root/dim_cast.tgz && rm /root/dim_cast.tgz")
          .add_local_dir("dim", "/home/user/dim/s"))              # scripts: small, change without a new bundle
 GPU = os.environ.get("RENDER_GPU") or "L4"
 A = "/home/user/dim"
-@app.function(image=image, gpu=GPU, cpu=4, memory=24576, timeout=3 * 3600, max_containers=int(os.environ.get("RENDER_MAX", "12")), retries=1)
+@app.function(image=image, gpu=GPU, cpu=4, memory=16384, timeout=3 * 3600, max_containers=int(os.environ.get("RENDER_MAX", "12")), retries=1)
 def render(job: str):
     p = job.split(":"); shot = p[0]; res = p[-1] if "x" in p[-1] else "1080x1920"; fr = ":".join(p[1:-1] if "x" in p[-1] else p[1:])
     tag = job.replace(":", "_").replace(",", "-").replace("/", "s"); out = f"/tmp/{shot}"; t = time.time()

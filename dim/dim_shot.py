@@ -45,7 +45,7 @@ def s03(f):      # SOL: his light flickers once; a hand goes to the mask
     rnd = random.Random(3); S = D.build_market()
     C('SOL', loc=(-1.2, 14.0), rot=8)
     A = D.key('SOL', 'stand', lean=1, arms=('hang_back', 'hang'), look=(1, -10, 0), slump=0.05); B = D.key('SOL', 'hand_to_mask')
-    far = [('C2', 6.0, 30.0, 170), ('C5', -9.0, 44.0, 10), ('C7', 3.0, 52.0, 185), ('C4', -4.0, 66.0, 0)]; ph = {n: rnd.random() for n, *_ in far}
+    far = [('C2', 6.5, 30.0, 172), ('C5', -9.5, 44.0, 6), ('C7', 7.5, 50.0, 184), ('C4', 8.5, 70.0, -4)]       # all kept clear of his head and shoulders; ph = {n: rnd.random() for n, *_ in far}
     for n, x, y, rot in far: C(n, loc=(x, y), rot=rot, crowd=True); face(n, 'calm')
     marks = [(0, 1.0), (30, 1.0), (32, 0.20), (34, 0.95), (36, 0.10), (40, 0.75), (44, 0.30), (48, 0.60), (60, 0.45)]
     def tick(f):
@@ -95,14 +95,14 @@ def s08(f):      # NOX: no light in her eyes
     return S, ((-1.6, 3.6, 5.75), (1.0, 12.0, 5.55), 62), dict(focus=8.9, gain=1.0, len=120), tick
 def s07(f):      # all faces turned away, but one: NOX watches him go
     rnd = random.Random(7); S = D.build_market()
-    C('NOX', loc=(0.6, 30.0), rot=4); C('C1', loc=(-3.9, 13.5), rot=6); face('C1', 'neutral', glow=0.0)
+    C('NOX', loc=(0.6, 30.0), rot=4); C('C1', loc=(-0.9, 12.5), rot=14); face('C1', 'neutral', glow=0.0)
     A = D.key('NOX', 'stand', lean=1, arms=('hang', 'hang_fwd'), look=(2, -4, 0)); B = D.key('NOX', 'stand', lean=-1, arms=('hang_fwd', 'hang'), look=(6, -24, 2))
     K = []
     for n, x, y, rot, yaw in (('C3', -7.6, 26.0, -80, 30), ('C5', 7.4, 27.5, 84, -30), ('C2', -6.4, 38.0, -100, 25), ('C6', 6.6, 39.0, 104, -25), ('C4', -3.0, 50.0, 170, 20), ('C7', 4.2, 55.0, 190, -20)):
         C(n, loc=(x, y), rot=rot, scale=rnd.uniform(0.94, 1.04), crowd=True); K.append((n, D.key(n, 'turn_away', yaw=yaw))); face(n, 'narrow')
     def tick(f):
         D.mix('NOX', A, B, D.ramp(f, 40, 110)); D.breathe('NOX', f); face('NOX', 'dark')
-        D.walk('C1', f, -3.9, 13.5, 14, ph0=0.1, stride=0.62, limp=True); head('C1', pitch=20, roll=5); D._upd()
+        D.walk('C1', f, -0.9, 12.5, 14, ph0=0.1, stride=0.62, limp=True); head('C1', pitch=20, roll=5); D._upd()      # the unlit man leaves past the camera, a dark soft shape
         for n, k in K: D.put(n, k); D.breathe(n, f, 0.8)
     return S, ((1.4, 4.5, 6.3), (0.4, 30.0, 5.3), 38), dict(focus=25.6, gain=1.0, len=144), tick
 def Z(y): return D.stair_z(y)
@@ -153,6 +153,6 @@ if not os.path.exists(f'{OUT}/static/meta.json'): D.static_passes(S, f'{OUT}/sta
 for f in FRAMES:
     if os.path.exists(f'{OUT}/f{f:04d}/meta.json'): continue
     t0 = time.time()
-    if TICK: TICK(f)
+    if TICK: TICK(f); print('TICK sec %.1f' % (time.time() - t0), flush=True)
     D.frame_passes(S, f'{OUT}/f{f:04d}', dict(frame=f, lamps_off=meta.get('lamps_off', False), sky=meta.get('sky', 0.05))); print('FRAME', f, 'sec %.0f' % (time.time() - t0), flush=True)
 print('ALL DONE')
