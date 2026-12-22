@@ -45,7 +45,7 @@ def s03(f):      # SOL: his light flickers once; a hand goes to the mask
     rnd = random.Random(3); S = D.build_market()
     C('SOL', loc=(-1.2, 14.0), rot=8)
     A = D.key('SOL', 'stand', lean=1, arms=('hang_back', 'hang'), look=(1, -10, 0), slump=0.05); B = D.key('SOL', 'hand_to_mask')
-    far = [('C2', 6.5, 30.0, 172), ('C5', -9.5, 44.0, 6), ('C7', 7.5, 50.0, 184), ('C4', 8.5, 70.0, -4)]; ph = {n: rnd.random() for n, *_ in far}       # all kept clear of his head and shoulders
+    far = [('C2', 6.5, 30.0, 172), ('C7', 7.5, 50.0, 184), ('C4', 8.5, 70.0, -4)]; ph = {n: rnd.random() for n, *_ in far}       # all kept clear of his head and shoulders
     for n, x, y, rot in far: C(n, loc=(x, y), rot=rot, crowd=True); face(n, 'calm')
     marks = [(0, 1.0), (30, 1.0), (32, 0.20), (34, 0.95), (36, 0.10), (40, 0.75), (44, 0.30), (48, 0.60), (60, 0.45)]
     def tick(f):
